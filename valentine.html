@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Will You Be My Valentine?</title>
+<style>
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; background: #000; display: flex; justify-content: center; align-items: center; color: #111; overflow: hidden; }
+
+.video-overlay { position: fixed; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.2)); pointer-events: none; z-index: 0; }
+.bg-video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(10px) brightness(0.75); transform: scale(1.1); transition: filter 1.2s ease, transform 1.2s ease; z-index: -1; }
+.bg-video.clear { filter: blur(0px) brightness(1); transform: scale(1); }
+
+.card { background: rgba(255, 255, 255, 0.45); backdrop-filter: blur(25px) saturate(180%); -webkit-backdrop-filter: blur(25px) saturate(180%); border-radius: 28px; padding: 32px 28px 36px; text-align: center; animation: rise 1s ease; position: relative; z-index: 5; transition: transform 0.1s ease; }
+@keyframes rise { from { transform: translateY(20px) scale(0.96); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+
+h1 { font-size: 1.8rem; font-weight: 600; margin-bottom: 12px; letter-spacing: -0.02em; }
+p { font-size: 1rem; color: #333; margin-bottom: 26px; }
+
+.buttons { display: flex; gap: 14px; justify-content: center; position: relative; }
+button { flex: 1; border: none; padding: 14px 0; border-radius: 999px; font-size: 1rem; font-weight: 500; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.25s ease; box-shadow: 0 6px 16px rgba(0,0,0,0.15); position: relative; }
+button:active { transform: scale(0.96); }
+.yes { background: linear-gradient(180deg, #ff5f6d, #ff2d55); color: #fff; }
+.yes:hover { box-shadow: 0 0 30px rgba(255,45,85,0.7), 0 0 60px rgba(255,45,85,0.4); }
+.no { background: rgba(255,255,255,0.7); color: #ff2d55; backdrop-filter: blur(10px); }
+
+.hidden-message { display: none; margin-top: 24px; font-size: 1.05rem; color: #111; animation: fade 0.8s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.hearts span { position: absolute; bottom: -30px; pointer-events: none; font-size: 32px; animation: floatUp 6s linear infinite; }
+@keyframes floatUp { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(-120vh) scale(1); opacity: 0; } }
+
+.hud { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; opacity: 0; pointer-events: none; z-index: 10; }
+.hud.show { animation: hudFlash 1.4s ease forwards; }
+.hud span { font-size: 20px; font-family: monospace; color: #ff2d55; text-shadow: 2px 0 #ff2d55, -2px 0 #ff2d55, 0 2px #ff2d55, 0 -2px #ff2d55; }
+@keyframes hudFlash { 0% { opacity: 0; transform: translate(-50%, -10px) scale(0.9); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -10px) scale(1.05); } }
+
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+#spotifyDisc { position: fixed; top: 16px; left: 16px; width: 80px; height: 80px; border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,0.25); z-index: 12; animation: spin 8s linear infinite; }
+
+.lily { position: fixed; width: 160px; height: auto; z-index: 3; animation: sway 4s ease-in-out infinite alternate; }
+.lily-left { left: 16px; bottom: 16px; }
+.lily-right { right: 16px; bottom: 16px; }
+@keyframes sway { 0% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } 100% { transform: rotate(-5deg); } }
+
+.kubz {
+  position: fixed;
+  width: 220px; /* bigger size */
+  height: auto;
+  top: 50%;
+  z-index: 6;
+  opacity: 0;
+  transition: opacity 0.6s ease-in-out, transform 1s ease-in-out;
+  animation: floatKubz 3s ease-in-out infinite alternate;
+}
+/* Move closer to center and rotate inward */
+.kubz-left { left: 60px; transform: translateY(-50%) rotate(10deg); }
+.kubz-right { right: 60px; transform: translateY(-50%) rotate(-10deg); }
+
+@keyframes floatKubz {
+  0% { transform: translateY(-50%) translateX(0); }
+  50% { transform: translateY(-55%) translateX(5px); }
+  100% { transform: translateY(-50%) translateX(0); }
+}
+
+/* ---------- MOBILE & TABLET RESPONSIVE ---------- */
+@media (max-width: 500px) {
+  .kubz { width: 140px; }          /* smaller on phones */
+  .kubz-left { left: 30px; transform: translateY(-50%) rotate(10deg); }
+  .kubz-right { right: 30px; transform: translateY(-50%) rotate(-10deg); }
+
+  .card { padding: 24px 16px 28px; }
+  .buttons button { font-size: 0.9rem; padding: 12px 0; }
+  .lily { width: 120px; }
+  #spotifyDisc { width: 60px; height: 60px; }
+}
+</style>
+</head>
+<body>
+
+<video class="bg-video" autoplay muted loop playsinline>
+  <source src="background.mp4" type="video/mp4">
+</video>
+<div class="video-overlay"></div>
+
+<iframe id="spotifyDisc" src="https://open.spotify.com/embed/track/5aY2qSo43SOxnIHtYGYn17?utm_source=generator" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowtransparency="true"></iframe>
+
+<img src="lily-left.png" alt="Lily bouquet" class="lily lily-left">
+<img src="lily-right.png" alt="Lily bouquet" class="lily lily-right">
+
+<div class="hud" id="hud">
+  <span>❤</span><span>❤</span><span>❤</span><span>❤</span><span>❤</span>
+</div>
+
+<div class="card" id="card">
+  <h1>Hey ❤️</h1>
+  <p>I have something important to ask you…</p>
+  <h1>Will you be my Valentine?</h1>
+  <div class="buttons">
+    <button class="yes" onclick="sayYes()">Yes 💖</button>
+    <button class="no" id="noBtn">No</button>
+  </div>
+  <div class="hidden-message" id="message">Then it’s a date ❤️</div>
+</div>
+
+<div class="hearts" id="hearts">
+  <span style="left:20vw">❤️</span>
+  <span style="left:40vw">❤️</span>
+  <span style="left:60vw">❤️</span>
+  <span style="left:80vw">❤️</span>
+</div>
+
+<script>
+const card = document.getElementById('card');
+document.addEventListener('mousemove', (e) => {
+  const x = (e.clientX - window.innerWidth/2) / 25;
+  const y = (e.clientY - window.innerHeight/2) / 25;
+  card.style.transform = `translate(${x}px, ${y}px)`;
+});
+
+const noBtn = document.getElementById('noBtn');
+noBtn.addEventListener('click', () => {
+  noBtn.style.transition = 'transform 0.6s ease, opacity 0.6s ease';
+  noBtn.style.transform = 'rotate(720deg) translateY(-150px)';
+  noBtn.style.opacity = '0';
+  setTimeout(() => { noBtn.style.transition = 'none'; noBtn.style.transform = 'translate(0,0) rotate(0deg)'; noBtn.style.opacity = '1'; }, 800);
+});
+
+function sayYes() {
+  document.getElementById('message').style.display = 'block';
+  document.querySelector('.bg-video').classList.add('clear');
+
+  const hud = document.getElementById('hud');
+  hud.classList.remove('show'); void hud.offsetWidth; hud.classList.add('show');
+
+  createHearts();
+  showKubz();
+}
+
+function createHearts() {
+  const hearts = document.getElementById('hearts');
+  for(let i=0;i<24;i++){
+    const span = document.createElement('span');
+    span.innerHTML='❤️';
+    span.style.left=Math.random()*100+'vw';
+    span.style.fontSize=Math.random()*10+28+'px';
+    span.style.animationDuration=Math.random()*3+4+'s';
+    hearts.appendChild(span);
+    setTimeout(()=>span.remove(),7000);
+  }
+}
+
+function showKubz() {
+  const left = document.createElement('img');
+  left.src = 'kubz-left.png';
+  left.className = 'kubz kubz-left';
+  document.body.appendChild(left);
+  setTimeout(()=>{ left.style.opacity = 1; }, 100);
+
+  const right = document.createElement('img');
+  right.src = 'kubz-right.png';
+  right.className = 'kubz kubz-right';
+  document.body.appendChild(right);
+  setTimeout(()=>{ right.style.opacity = 1; }, 100);
+}
+</script>
+
+</body>
+</html>
